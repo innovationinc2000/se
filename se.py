@@ -49,6 +49,8 @@ PROCESSED_IDS_FILE = "processed_jobs.csv"
 
 # ── WordPress (secrets via environment variables — see header docstring) ────
 WP_URL      = os.environ.get("WP_BASE_URL", "")
+if not WP_URL.strip() and os.environ.get("GITHUB_REPOSITORY") == "innovationinc2000/se":
+    WP_URL = "https://sweden.mimusjobs.com/wp-json/wp/v2/"
 WP_USER     = os.environ.get("WP_USERNAME", "")
 WP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "")
 INTERNAL_BOT_KEY = os.environ.get("INTERNAL_BOT_KEY", "")
@@ -2252,7 +2254,7 @@ def upload_logo_to_wordpress(logo_url: str, company_name: str) -> str:
         ext = "png" if "png" in ct else "jpg"
         fn  = re.sub(r"[^a-z0-9]", "-", company_name.lower()) + "-logo." + ext
         creds = base64.b64encode(f"{WP_USER}:{WP_PASSWORD}".encode()).decode()
-        wr    = requests.post(WP_URL + "media",
+        wr    = requests.post(WP_MEDIA_URL,
                               headers={"Authorization": "Basic " + creds,
                                        "Content-Disposition": f"attachment; filename={fn}",
                                        "Content-Type": ct},
@@ -2954,7 +2956,7 @@ def get_or_create_term(taxonomy_url: str, name: str) -> int | None:
 
 def post_job_to_wordpress(job: dict) -> tuple:
     if not WP_BASE or not WP_USER or not WP_PASSWORD:
-        log.warning("WP_USERNAME / WP_APP_PASSWORD not set — skipping WordPress post")
+        log.warning("WordPress URL, username or application password missing — skipping WordPress post")
         return None, None
 
     h = _wp_auth_headers()
